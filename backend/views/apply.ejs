@@ -1,0 +1,21 @@
+<article class="narrow">
+  <header class="profile-header">
+    <%- include('partials/avatar', { user: target, size: 'small' }) %>
+    <h2>Apply to date <%= target.firstName %></h2>
+  </header>
+  <form method="post" action="/users/<%= target.id %>/apply">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>Your message to <%= target.firstName %>
+      <textarea name="message" rows="4" maxlength="1000" data-counter required <%- errors.message ? 'aria-invalid="true"' : '' %>><%= values.message || '' %></textarea>
+      <%- include('partials/fieldError', { field: 'message' }) %>
+    </label>
+    <% questions.forEach(function (q) { var f = 'answer_' + q.id; %>
+      <label><%= q.question %>
+        <textarea name="<%= f %>" rows="3" maxlength="1000" data-counter required <%- errors[f] ? 'aria-invalid="true"' : '' %>><%= (values.answers && values.answers[q.id]) || '' %></textarea>
+        <%- include('partials/fieldError', { field: f }) %>
+      </label>
+    <% }) %>
+    <p class="muted"><small>You can only apply to <%= target.firstName %> once, and you can't edit it after sending.</small></p>
+    <button type="submit">Send application</button>
+  </form>
+</article>

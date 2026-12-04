@@ -1,0 +1,11 @@
+<h2>Settings</h2>
+<article>
+  <header><h3>Deactivate account</h3></header>
+  <p>Deactivating hides you everywhere on DateABase: browse, profiles, other people's inboxes, matches, and dates. Nothing is deleted. Log in again any time to reactivate, and everything comes back as it was.</p>
+  <% if (error) { %><p class="flash flash-error" role="alert"><%= error %></p><% } %>
+  <form method="post" action="/settings/deactivate">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label><input type="checkbox" name="confirm" value="yes" required> I want to deactivate my account</label>
+    <button type="submit" class="secondary">Deactivate</button>
+  </form>
+</article>

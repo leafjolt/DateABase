@@ -1,0 +1,130 @@
+<h2>Edit profile</h2>
+<% if (missing.length) { %>
+  <p class="flash flash-info">To go public and apply to people, add your: <strong><%= missing.join(', ') %></strong>.</p>
+<% } %>
+
+<article>
+  <header><h3>Visibility</h3></header>
+  <p>Your profile is <strong><%= profile.isPublic ? 'public' : 'private' %></strong>.
+    <%= profile.isPublic ? 'Logged-in students can find you on Browse.' : "You're hidden from Browse, but you can still apply to people." %></p>
+  <form method="post" action="/profile/visibility" class="inline-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="isPublic" value="<%= profile.isPublic ? '0' : '1' %>">
+    <button type="submit" class="<%= profile.isPublic ? 'secondary outline' : '' %>" <%= !profile.isPublic && missing.length ? 'disabled' : '' %>>
+      <%= profile.isPublic ? 'Make private' : 'Make public' %>
+    </button>
+  </form>
+</article>
+
+<article>
+  <header><h3>Picture</h3></header>
+  <div class="picture-row">
+    <%- include('partials/avatar', { user: profile, size: 'large' }) %>
+    <form method="post" action="/profile/picture" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label>Upload a picture (JPG, PNG, or WebP, up to 5 MB)
+        <input type="file" name="picture" accept="image/jpeg,image/png,image/webp" required>
+      </label>
+      <button type="submit">Upload</button>
+    </form>
+  </div>
+</article>
+
+<article>
+  <header><h3>About you</h3></header>
+  <form method="post" action="/profile">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="grid">
+      <label>Graduation year *
+        <select name="year">
+          <option value="">Choose…</option>
+          <% for (var y = years.min; y <= years.max; y++) { %>
+            <option value="<%= y %>" <%= values.year === y ? 'selected' : '' %>><%= y %></option>
+          <% } %>
+        </select>
+        <%- include('partials/fieldError', { field: 'year' }) %>
+      </label>
+      <label>Gender *
+        <select name="gender">
+          <option value="">Choose…</option>
+          <% genders.forEach(function (g) { %>
+            <option value="<%= g %>" <%= values.gender === g ? 'selected' : '' %>><%= fmt.gender(g) %></option>
+          <% }) %>
+        </select>
+        <%- include('partials/fieldError', { field: 'gender' }) %>
+      </label>
+    </div>
+    <div class="grid">
+      <label>Major *
+        <select name="majorIds">
+          <option value="">Choose…</option>
+          <% majors.forEach(function (m) { %>
+            <option value="<%= m.id %>" <%= values.majorIds[0] === m.id ? 'selected' : '' %>><%= m.name %></option>
+          <% }) %>
+        </select>
+      </label>
+      <label>Second major (optional)
+        <select name="majorIds">
+          <option value="">None</option>
+          <% majors.forEach(function (m) { %>
+            <option value="<%= m.id %>" <%= values.majorIds[1] === m.id ? 'selected' : '' %>><%= m.name %></option>
+          <% }) %>
+        </select>
+      </label>
+    </div>
+    <%- include('partials/fieldError', { field: 'majorIds' }) %>
+    <fieldset>
+      <legend>Interested in</legend>
+      <% genders.forEach(function (g) { %>
+        <label><input type="checkbox" name="interests" value="<%= g %>" <%= values.interests.includes(g) ? 'checked' : '' %>> <%= fmt.gender(g) %></label>
+      <% }) %>
+      <%- include('partials/fieldError', { field: 'interests' }) %>
+    </fieldset>
+    <label>Pronouns
+      <input name="pronouns" value="<%= values.pronouns || '' %>" maxlength="30" placeholder="e.g. she/her">
+      <%- include('partials/fieldError', { field: 'pronouns' }) %>
+    </label>
+    <label>Bio
+      <textarea name="bio" maxlength="500" rows="4" data-counter placeholder="A little about you"><%= values.bio || '' %></textarea>
+      <%- include('partials/fieldError', { field: 'bio' }) %>
+    </label>
+    <button type="submit">Save profile</button>
+  </form>
+</article>
+
+<article id="questions">
+  <header>
+    <h3>Your questions (<%= questions.length %>/<%= maxQuestions %>)</h3>
+    <small class="muted">Everyone who applies to you must answer these. Editing or removing a question only affects future applications.</small>
+  </header>
+  <% questions.forEach(function (q, i) { %>
+    <div class="question-row">
+      <form method="post" action="/profile/questions/<%= q.id %>" class="question-edit">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input name="question" value="<%= q.question %>" maxlength="200" required aria-label="Question <%= i + 1 %>">
+        <button type="submit" class="secondary outline">Save</button>
+      </form>
+      <div class="question-tools">
+        <form method="post" action="/profile/questions/<%= q.id %>/move" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="dir" value="up">
+          <button type="submit" class="secondary outline icon" <%= i === 0 ? 'disabled' : '' %> aria-label="Move up">↑</button>
+        </form>
+        <form method="post" action="/profile/questions/<%= q.id %>/move" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="dir" value="down">
+          <button type="submit" class="secondary outline icon" <%= i === questions.length - 1 ? 'disabled' : '' %> aria-label="Move down">↓</button>
+        </form>
+        <form method="post" action="/profile/questions/<%= q.id %>/archive" class="inline-form" data-confirm="Remove this question?">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" class="secondary outline icon" aria-label="Remove">✕</button>
+        </form>
+      </div>
+    </div>
+  <% }) %>
+  <% if (questions.length < maxQuestions) { %>
+    <form method="post" action="/profile/questions" class="question-edit">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input name="question" maxlength="200" placeholder="Add a question, e.g. What's your ideal Saturday?" required>
+      <button type="submit">Add</button>
+    </form>
+  <% } %>
+</article>

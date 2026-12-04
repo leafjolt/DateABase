@@ -1,0 +1,12 @@
+<% if (!items.length) { %><article><p><%= empty %></p></article><% } %>
+<% items.forEach(function (a) { %>
+  <a class="list-item" href="/applications/<%= a.id %>">
+    <%- include('avatar', { user: a, size: 'small' }) %>
+    <div class="list-item-body">
+      <strong><%= a.firstName %> <%= a.lastName %></strong>
+      <small class="muted"><%= fmt.date(a.createdAt) %></small>
+      <div class="truncate"><small><%= a.message %></small></div>
+    </div>
+    <%- include('status', { status: a.response }) %>
+  </a>
+<% }) %>

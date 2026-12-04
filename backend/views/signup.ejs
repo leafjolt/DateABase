@@ -1,0 +1,30 @@
+<article class="narrow">
+  <h2>Create your account</h2>
+  <form method="post" action="/signup" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>Trinity email
+      <input type="email" name="email" value="<%= values.email || '' %>" placeholder="you@trinity.edu" autocomplete="email" required <%- errors.email ? 'aria-invalid="true"' : '' %>>
+      <%- include('partials/fieldError', { field: 'email' }) %>
+    </label>
+    <div class="grid">
+      <label>First name
+        <input name="firstName" value="<%= values.firstName || '' %>" maxlength="50" autocomplete="given-name" required <%- errors.firstName ? 'aria-invalid="true"' : '' %>>
+        <%- include('partials/fieldError', { field: 'firstName' }) %>
+      </label>
+      <label>Last name
+        <input name="lastName" value="<%= values.lastName || '' %>" maxlength="50" autocomplete="family-name" required <%- errors.lastName ? 'aria-invalid="true"' : '' %>>
+        <%- include('partials/fieldError', { field: 'lastName' }) %>
+      </label>
+    </div>
+    <label>Password
+      <input type="password" name="password" minlength="8" autocomplete="new-password" required <%- errors.password ? 'aria-invalid="true"' : '' %>>
+      <%- include('partials/fieldError', { field: 'password' }) %>
+    </label>
+    <label>Confirm password
+      <input type="password" name="confirm" minlength="8" autocomplete="new-password" required <%- errors.confirm ? 'aria-invalid="true"' : '' %>>
+      <%- include('partials/fieldError', { field: 'confirm' }) %>
+    </label>
+    <button type="submit">Sign up</button>
+  </form>
+  <p>Already have an account? <a href="/login">Log in</a></p>
+</article>

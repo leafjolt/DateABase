@@ -1,0 +1,40 @@
+<article class="profile">
+  <div class="profile-header">
+    <%- include('partials/avatar', { user: profile, size: 'large' }) %>
+    <div>
+      <h2><%= profile.firstName %> <%= profile.lastName %></h2>
+      <% if (profile.pronouns) { %><p class="muted"><%= profile.pronouns %></p><% } %>
+      <p>
+        <% if (profile.year) { %>Class of <%= profile.year %><% } %>
+        <% if (profile.majors.length) { %> · <%= profile.majors.map(function (m) { return m.name; }).join(' / ') %><% } %>
+      </p>
+      <% if (profile.gender) { %><p><small>Gender: <%= fmt.gender(profile.gender) %><% if (profile.interests.length) { %> · Interested in: <%= profile.interests.map(fmt.gender).join(', ') %><% } %></small></p><% } %>
+    </div>
+  </div>
+  <% if (profile.bio) { %><p class="bio"><%= profile.bio %></p><% } %>
+
+  <footer>
+    <% if (isSelf) { %>
+      <p class="muted">This is how others see your profile. It is <strong><%= profile.isPublic ? 'public' : 'private' %></strong>.</p>
+      <a href="/profile/edit" role="button" class="secondary">Edit profile</a>
+    <% } else { %>
+      <% if (matched) { %>
+        <p>You're matched! <a href="/matches/<%= profile.id %>/dates/new" role="button">Propose a date</a></p>
+      <% } %>
+      <% if (myApplication) { %>
+        <p>You applied <%= fmt.date(myApplication.createdAt) %>. <%- include('partials/status', { status: myApplication.response }) %>
+           <a href="/applications/<%= myApplication.id %>">View</a></p>
+      <% } else if (canApply) { %>
+        <% if (me.complete) { %>
+          <a href="/users/<%= profile.id %>/apply" role="button">Apply to date <%= profile.firstName %></a>
+        <% } else { %>
+          <p class="muted"><a href="/profile/edit">Finish your profile</a> to apply.</p>
+        <% } %>
+      <% } %>
+      <% if (theirApplication) { %>
+        <p><%= profile.firstName %> applied to you. <%- include('partials/status', { status: theirApplication.response }) %>
+           <a href="/applications/<%= theirApplication.id %>">View</a></p>
+      <% } %>
+    <% } %>
+  </footer>
+</article>

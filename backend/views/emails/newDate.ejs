@@ -1,0 +1,5 @@
+<%- include('_wrap_start') %>
+  <p><strong><%= submitter.firstName %></strong> wants to go on a date with you.</p>
+  <p><strong>When:</strong> <%= fmtTime(date.time) %><br><strong>Details:</strong> <%= date.info %></p>
+  <p><a href="<%= appUrl %>/dates">Accept or decline</a></p>
+<%- include('_wrap_end') %>

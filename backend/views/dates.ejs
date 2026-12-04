@@ -1,0 +1,14 @@
+<h2>Dates</h2>
+<p class="muted"><small>Times are shown in Central Time. Propose a date from your <a href="/matches">Matches</a>.</small></p>
+
+<h3>Upcoming</h3>
+<% if (!upcoming.length) { %><p class="muted">No upcoming dates.</p><% } %>
+<% upcoming.forEach(function (d) { %><%- include('partials/dateItem', { d: d, mode: 'upcoming' }) %><% }) %>
+
+<h3>Requests to you</h3>
+<% if (!incoming.length) { %><p class="muted">None yet.</p><% } %>
+<% incoming.forEach(function (d) { %><%- include('partials/dateItem', { d: d, mode: 'incoming' }) %><% }) %>
+
+<h3>Requests you sent</h3>
+<% if (!outgoing.length) { %><p class="muted">None yet.</p><% } %>
+<% outgoing.forEach(function (d) { %><%- include('partials/dateItem', { d: d, mode: 'outgoing' }) %><% }) %>

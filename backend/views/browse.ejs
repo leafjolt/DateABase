@@ -1,0 +1,68 @@
+<% if (!me.complete) { %>
+  <p class="flash flash-info">Finish your <a href="/profile/edit">profile</a> to apply to people and to be listed here.</p>
+<% } else if (!me.isPublic) { %>
+  <p class="flash flash-info">Your profile is private, so you're not listed here. You can still apply to people. <a href="/profile/edit">Change</a></p>
+<% } %>
+<details class="filters" <%= hasFilters ? 'open' : '' %>>
+  <summary>Filters<% if (hasFilters) { %> (active)<% } %></summary>
+  <form method="get" action="/">
+    <div class="grid">
+      <fieldset>
+        <legend>Gender</legend>
+        <% genders.forEach(function (g) { %>
+          <label><input type="checkbox" name="gender" value="<%= g %>" <%= filters.genders.includes(g) ? 'checked' : '' %>> <%= fmt.gender(g) %></label>
+        <% }) %>
+      </fieldset>
+      <fieldset>
+        <legend>Graduation year</legend>
+        <% if (!years.length) { %><small>No years yet</small><% } %>
+        <% years.forEach(function (y) { %>
+          <label><input type="checkbox" name="year" value="<%= y %>" <%= filters.years.includes(y) ? 'checked' : '' %>> <%= y %></label>
+        <% }) %>
+      </fieldset>
+      <div>
+        <label>Major
+          <select name="major">
+            <option value="">Any major</option>
+            <% majors.forEach(function (m) { %>
+              <option value="<%= m.id %>" <%= filters.majorId === m.id ? 'selected' : '' %>><%= m.name %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label>Name
+          <input type="search" name="q" value="<%= filters.q %>" placeholder="Search by name" maxlength="50">
+        </label>
+      </div>
+    </div>
+    <div class="row-actions">
+      <button type="submit">Apply filters</button>
+      <% if (hasFilters) { %><a href="/" role="button" class="secondary outline">Clear</a><% } %>
+    </div>
+  </form>
+</details>
+
+<p class="muted"><%= result.total %> <%= result.total === 1 ? 'person' : 'people' %></p>
+<% if (!result.rows.length) { %>
+  <article><p>No one matches yet. <%= hasFilters ? 'Try clearing some filters.' : 'Check back soon as more students sign up!' %></p></article>
+<% } %>
+<div class="card-grid">
+  <% result.rows.forEach(function (u) { %>
+    <a class="profile-card" href="/users/<%= u.id %>">
+      <%- include('partials/avatar', { user: u, size: 'card' }) %>
+      <div class="profile-card-body">
+        <strong><%= u.firstName %> <%= u.lastInitial %>.</strong>
+        <% if (u.pronouns) { %><small class="muted">(<%= u.pronouns %>)</small><% } %>
+        <div><small><%= u.year %><% if (u.majors) { %> · <%= u.majors %><% } %></small></div>
+        <% if (u.applied) { %><span class="status status-applied">Applied</span><% } %>
+      </div>
+    </a>
+  <% }) %>
+</div>
+<% if (result.pages > 1) { %>
+  <nav class="pagination" aria-label="Pages">
+    <% var base = '/?' + (filterQs ? filterQs + '&' : ''); %>
+    <% if (result.page > 1) { %><a href="<%= base %>page=<%= result.page - 1 %>" role="button" class="secondary outline">← Previous</a><% } %>
+    <span>Page <%= result.page %> of <%= result.pages %></span>
+    <% if (result.page < result.pages) { %><a href="<%= base %>page=<%= result.page + 1 %>" role="button" class="secondary outline">Next →</a><% } %>
+  </nav>
+<% } %>

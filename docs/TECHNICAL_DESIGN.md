@@ -1,6 +1,6 @@
 # DateABase: Technical Design Doc
 
-> **Status:** Design settled (v1). Update as decisions change.
+> **Status:** v1 implemented (2026-12-04). Update as decisions change.
 > **Last updated:** 2026-12-04
 > **Companion doc:** [DESIGN.md](DESIGN.md)
 
@@ -37,8 +37,8 @@ A single server-rendered Node.js app. There is no separate frontend and no JSON 
 | Web framework | Express 5 | Already installed |
 | Templates | EJS + `express-ejs-layouts` | One shared layout with nav |
 | Styling | Pico.css (CDN) + small `public/css/app.css` | Mobile-friendly with no build step |
-| Database | SQLite via `better-sqlite3` | WAL mode, foreign keys on |
-| Sessions | `express-session` + `better-sqlite3-session-store` | Sessions survive restarts |
+| Database | SQLite via `better-sqlite3` **v12** | WAL mode, foreign keys on. v13.2 segfaults on Node 22.13/Windows when opening a DB, so we pinned v12. |
+| Sessions | `express-session` + `better-sqlite3-session-store` | Sessions survive restarts. The store is passed into `createApp` so tests can use `MemoryStore` (the SQLite store always starts a cleanup timer, ignoring `clear: false`). |
 | Passwords | `bcryptjs` (cost 12) | Already installed |
 | Uploads | `multer` (disk storage) | 5 MB limit, MIME + extension allowlist |
 | Email | `nodemailer` with Gmail SMTP + app password | |
@@ -375,7 +375,7 @@ ORDER BY matchedAt DESC;
 - `limits: { fileSize: 5 * 1024 * 1024, files: 1 }`.
 - `fileFilter`: the MIME type must be one of `image/jpeg`, `image/png`, `image/webp`, and the extension must match. After saving, the first bytes are checked against JPEG/PNG/WebP magic numbers; if they don't match, the file is unlinked and rejected.
 - On success: `UPDATE User SET pictureUrl='/uploads/<file>', updatedAt=now`. The previous file is left on disk (nothing is hard-deleted; disk use is small).
-- **Serving:** `GET /uploads/:file` behind `requireLogin`. The filename must match `^[0-9a-f-]{36}\.(jpg|png|webp)$` (prevents path traversal), then `res.sendFile` with cache headers.
+- **Serving:** `GET /uploads/:file` behind `requireLogin`, and only if the viewer may see the profile that currently uses this picture (same rules as F2; replaced pictures are no longer served). The filename must match `^[0-9a-f-]{36}\.(jpg|png|webp)$` (prevents path traversal), then `res.sendFile` with cache headers.
 - The multipart form posts to a separate route, so the CSRF token is sent as a hidden field and multer runs before the CSRF check on that route.
 
 ### F9. Email — `services/mailer.js`
@@ -440,8 +440,9 @@ ORDER BY matchedAt DESC;
 cd backend
 cp .env.example .env        # fill in values
 npm install
-npm run seed:dev            # optional fake users
-npm run dev
+npm run seed:dev            # optional: 6 fake public users, e.g. alex@trinity.edu / password123
+npm run dev                 # http://localhost:3000
+npm test                    # 13 integration tests (in-memory DB)
 ```
 
 ### Railway
@@ -488,4 +489,6 @@ Claude implements everything, in this order. Each step ends in a working, commit
 | 2026-12-04 | Partial unique index for one pending date per direction | Enforced by the DB, not just the app |
 | 2026-12-04 | Soft states only (`isActive`, `archivedAt`, `cancelled`); no hard deletes | Keep all data in the DB |
 | 2026-12-04 | Times stored in UTC, entered/shown in America/Chicago | Trinity is in San Antonio |
-| 2026-12-04 | Uploads served only to logged-in users | Privacy |
+| 2026-12-04 | Uploads served only to users who can view the owner's profile | Privacy |
+| 2026-12-04 | Pinned `better-sqlite3` to v12 | v13.2 native binary crashes on this machine's Node 22.13 |
+| 2026-12-04 | Session store injected into `createApp` | Testability; library timer bug |

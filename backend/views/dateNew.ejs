@@ -1,0 +1,18 @@
+<article class="narrow">
+  <header class="profile-header">
+    <%- include('partials/avatar', { user: other, size: 'small' }) %>
+    <h2>Propose a date with <%= other.firstName %></h2>
+  </header>
+  <form method="post" action="/matches/<%= other.id %>/dates">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>When (Central Time)
+      <input type="datetime-local" name="time" value="<%= values.time || '' %>" min="<%= minTime %>" required <%- errors.time ? 'aria-invalid="true"' : '' %>>
+      <%- include('partials/fieldError', { field: 'time' }) %>
+    </label>
+    <label>Details
+      <textarea name="info" rows="4" maxlength="500" data-counter required placeholder="Where, what, anything else they should know" <%- errors.info ? 'aria-invalid="true"' : '' %>><%= values.info || '' %></textarea>
+      <%- include('partials/fieldError', { field: 'info' }) %>
+    </label>
+    <button type="submit">Send date request</button>
+  </form>
+</article>
