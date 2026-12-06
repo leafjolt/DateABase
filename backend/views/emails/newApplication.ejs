@@ -1,4 +1,5 @@
 <%- include('_wrap_start') %>
-  <p><strong><%= submitter.firstName %> <%= submitter.lastName %></strong> applied to date you!</p>
-  <p><a href="<%= appUrl %>/applications/<%= appId %>">Read their application</a></p>
+  <p><%= submitter.firstName %> <%= submitter.lastName %> applied to date you on DateABase! You can see their profile and responses to your questions in their application.</p>
+  <p><a href="<%= appUrl %>/applications/<%= appId %>">Read <%= submitter.firstName %>'s application</a></p>
+  <p>You can accept or decline it from your inbox; if you accept, you'll both be able to see each other's email address.</p>
 <%- include('_wrap_end') %>
