@@ -38,10 +38,10 @@ const insert = db.transaction(() => {
     // 1x1 PNG placeholder
     fs.writeFileSync(path.join(uploadDir, pic), Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==', 'base64'));
-    const id = db.prepare(`INSERT INTO User (email, firstName, lastName, passwordHash, pictureUrl, year, gender, pronouns, bio, isPublic)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`).run(
+    const id = db.prepare(`INSERT INTO User (email, firstName, lastName, passwordHash, pictureUrl, year, gender, pronouns, bio, isPublic, emailVerifiedAt)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`).run(
       email, first, last, hash, `/uploads/${pic}`, year + yOff, gender, pronouns || null,
-      `Hi, I'm ${first}! Seeded test profile.`).lastInsertRowid;
+      `Hi, I'm ${first}! Seeded test profile.`, new Date().toISOString()).lastInsertRowid;
     db.prepare('INSERT INTO UserMajor (user_id, major_id) VALUES (?, ?)').run(id, majorId(major));
     interests.forEach((g) => db.prepare('INSERT INTO UserInterest (user_id, gender) VALUES (?, ?)').run(id, g));
     db.prepare('INSERT INTO Question (user_id, question, position) VALUES (?, ?, 0), (?, ?, 1)').run(

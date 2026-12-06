@@ -1,0 +1,10 @@
+<article class="narrow">
+  <h2>Check your email</h2>
+  <p>We sent a link to <strong><%= me.email %></strong>. Click it to verify your email and start using DateABase.</p>
+  <p class="muted">The link works for 24 hours. If you don't see it, check your spam or junk folder.</p>
+  <form method="post" action="/verify/resend">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button type="submit" class="secondary">Send a new link</button>
+  </form>
+  <p class="muted"><small>Wrong email? Log out and sign up again with the right one.</small></p>
+</article>

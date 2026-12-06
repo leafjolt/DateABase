@@ -8,7 +8,9 @@ function loadUser(req, res, next) {
   if (!id) return next();
   const db = req.app.locals.db;
   const me = users.findById(db, id);
-  if (!me || !me.isActive) {
+  // Signed out if deactivated, or if the password changed after this session logged in.
+  const stale = me && me.passwordChangedAt && !(req.session.authAt >= me.passwordChangedAt);
+  if (!me || !me.isActive || stale) {
     return req.session.regenerate(() => next());
   }
   me.complete = profiles.isComplete(db, me.id);
@@ -16,6 +18,15 @@ function loadUser(req, res, next) {
   res.locals.me = me;
   res.locals.badges = users.badgeCounts(db, me.id);
   next();
+}
+
+// Pages an unverified user may still reach.
+const UNVERIFIED_OK = [/^\/verify(\/|$)/, /^\/logout$/, /^\/privacy$/, /^\/forgot$/, /^\/reset\//];
+
+/** Until the email is verified, everything except the pages above redirects to /verify. */
+function requireVerifiedEmail(req, res, next) {
+  if (!req.me || req.me.emailVerifiedAt || UNVERIFIED_OK.some((re) => re.test(req.path))) return next();
+  res.redirect('/verify');
 }
 
 function requireLogin(req, res, next) {
@@ -35,4 +46,4 @@ function requireCompleteProfile(req, res, next) {
   res.redirect('/profile/edit');
 }
 
-module.exports = { loadUser, requireLogin, requireLoggedOut, requireCompleteProfile };
+module.exports = { loadUser, requireVerifiedEmail, requireLogin, requireLoggedOut, requireCompleteProfile };

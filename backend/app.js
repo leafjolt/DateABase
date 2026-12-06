@@ -7,7 +7,7 @@ const helmet = require('helmet');
 const config = require('./config');
 const flash = require('./middleware/flash');
 const { csrfToken, csrfCheck } = require('./middleware/csrf');
-const { loadUser } = require('./middleware/auth');
+const { loadUser, requireVerifiedEmail } = require('./middleware/auth');
 const { makeUpload } = require('./middleware/upload');
 const { formatDateTime, formatDate } = require('./lib/time');
 const { GENDER_LABELS } = require('./lib/validate');
@@ -63,6 +63,7 @@ function createApp({ db, sessionStore, mailer, uploadDir }) {
   app.use(flash);
   app.use(csrfToken);
   app.use(loadUser);
+  app.use(requireVerifiedEmail);
   app.use((req, res, next) => {
     res.locals.path = req.path;
     res.locals.title = 'DateABase';

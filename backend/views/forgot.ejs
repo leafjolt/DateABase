@@ -1,0 +1,18 @@
+<article class="narrow">
+  <h2>Reset your password</h2>
+  <% if (sent) { %>
+    <p class="flash flash-success" role="status">If there's an account for <strong><%= email %></strong>, we've emailed it a link to choose a new password. The link works for 1 hour.</p>
+    <p class="muted">Don't see it? Check your spam or junk folder.</p>
+    <p><a href="/login">Back to log in</a></p>
+  <% } else { %>
+    <p>Enter your Trinity email and we'll send you a link to choose a new password.</p>
+    <form method="post" action="/forgot">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <label>Trinity email
+        <input type="email" name="email" value="<%= email %>" placeholder="you@trinity.edu" autocomplete="email" required>
+      </label>
+      <button type="submit">Send reset link</button>
+    </form>
+    <p><a href="/login">Back to log in</a></p>
+  <% } %>
+</article>

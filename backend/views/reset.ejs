@@ -1,0 +1,16 @@
+<article class="narrow">
+  <h2>Choose a new password</h2>
+  <form method="post" action="/reset/<%= token %>" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <label>New password
+      <input type="password" name="password" minlength="8" autocomplete="new-password" required <%- errors.password ? 'aria-invalid="true"' : '' %>>
+      <%- include('partials/fieldError', { field: 'password' }) %>
+    </label>
+    <label>Confirm new password
+      <input type="password" name="confirm" minlength="8" autocomplete="new-password" required <%- errors.confirm ? 'aria-invalid="true"' : '' %>>
+      <%- include('partials/fieldError', { field: 'confirm' }) %>
+    </label>
+    <button type="submit">Save new password</button>
+  </form>
+  <p class="muted"><small>This signs you out everywhere you're logged in.</small></p>
+</article>

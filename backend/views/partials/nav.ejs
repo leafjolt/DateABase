@@ -1,7 +1,7 @@
 <header class="container">
   <nav>
     <ul><li><a href="/" class="brand"><strong>Date<span>A</span>Base</strong></a></li></ul>
-    <% if (me) { %>
+    <% if (me && me.emailVerifiedAt) { %>
     <ul class="nav-links">
       <li><a href="/" <%= path === '/' ? 'aria-current=page' : '' %>>Browse</a></li>
       <li><a href="/applications/inbox" <%= path.startsWith('/applications') ? 'aria-current=page' : '' %>>Inbox<% if (badges.inbox) { %> <mark class="badge"><%= badges.inbox %></mark><% } %></a></li>
@@ -22,6 +22,15 @@
             </li>
           </ul>
         </details>
+      </li>
+    </ul>
+    <% } else if (me) { %>
+    <ul>
+      <li>
+        <form method="post" action="/logout" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" class="link-button">Log out</button>
+        </form>
       </li>
     </ul>
     <% } else { %>

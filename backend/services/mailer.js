@@ -85,8 +85,9 @@ function createMailer(config, opts = {}) {
     ? createGmailApiSender(config, opts.fetch)
     : null;
 
-  async function send(to, subject, template, data) {
-    if (!to || !to.isActive) return;
+  /** force: send even to a deactivated account (verification and reset links). */
+  async function send(to, subject, template, data, { force = false } = {}) {
+    if (!to || (!to.isActive && !force)) return;
     const html = await ejs.renderFile(path.join(EMAIL_VIEWS, `${template}.ejs`), {
       ...data, to, appUrl: config.appUrl, fmtTime: formatDateTime,
     });
@@ -116,6 +117,10 @@ ${msg.text}
         'applicationResponded', { recipient, response }),
     newDate: (recipient, submitter, date) =>
       fire(recipient, `${submitter.firstName} wants to go on a date`, 'newDate', { submitter, date }),
+    verifyEmail: (user, token) =>
+      fire(user, 'Verify your DateABase email', 'verifyEmail', { link: `${config.appUrl}/verify/${token}` }, { force: true }),
+    passwordReset: (user, token) =>
+      fire(user, 'Reset your DateABase password', 'passwordReset', { link: `${config.appUrl}/reset/${token}` }, { force: true }),
     dateResponded: (submitter, recipient, date) =>
       fire(submitter,
         date.response === 'accepted' ? `${recipient.firstName} accepted your date` : `${recipient.firstName} declined your date`,
