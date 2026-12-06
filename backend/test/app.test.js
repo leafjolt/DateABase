@@ -270,3 +270,13 @@ test('questions: max 5, archive and reorder', async () => {
   assert.equal(active().length, 4);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM Question').get().n, 5);
 });
+
+test('privacy policy is public and linked from signup and the footer', async () => {
+  const { app } = setup();
+  const res = await request(app).get('/privacy');
+  assert.equal(res.status, 200);
+  assert.match(res.text, /Privacy Policy/);
+  assert.match(res.text, /dab\.sid/);
+  const signupPage = await request(app).get('/signup');
+  assert.match(signupPage.text, /href="\/privacy"/);
+});

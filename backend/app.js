@@ -73,6 +73,7 @@ function createApp({ db, sessionStore, mailer, uploadDir }) {
   app.use(require('./routes/uploads'));
   app.use(csrfCheck);
 
+  app.use(require('./routes/pages'));
   app.use(require('./routes/auth'));
   app.use(require('./routes/browse'));
   app.use(require('./routes/profile'));

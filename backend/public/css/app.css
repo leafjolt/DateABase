@@ -20,6 +20,9 @@
 .prewrap { white-space: pre-wrap; }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site-footer { text-align: center; padding-bottom: 2rem; color: var(--pico-muted-color); }
+.site-footer a { color: inherit; }
+.prose { max-width: 46rem; margin-inline: auto; }
+.prose h3 { margin-top: 1.75rem; font-size: 1.15rem; }
 
 .flash { padding: .75rem 1rem; border-radius: var(--pico-border-radius); }
 .flash-success { background: #e6f4ea; color: #1e5631; }
