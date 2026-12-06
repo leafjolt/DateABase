@@ -1,7 +1,7 @@
 <% if (!me.complete) { %>
-  <p class="flash flash-info">Finish your <a href="/profile/edit">profile</a> to apply to people and to be listed here.</p>
+  <p class="flash flash-info">Finish your <a href="/profile/edit">profile</a> to apply for a date with people and to be listed here.</p>
 <% } else if (!me.isPublic) { %>
-  <p class="flash flash-info">Your profile is private, so you're not listed here. You can still apply to people. <a href="/profile/edit">Change</a></p>
+  <p class="flash flash-info">Your profile is private, so you're not listed here. You can still apply for a date with people. <a href="/profile/edit">Change</a></p>
 <% } %>
 <details class="filters" <%= hasFilters ? 'open' : '' %>>
   <summary>Filters<% if (hasFilters) { %> (active)<% } %></summary>

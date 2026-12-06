@@ -1,12 +1,12 @@
 <h2>Edit profile</h2>
 <% if (missing.length) { %>
-  <p class="flash flash-info">To go public and apply to people, add your: <strong><%= missing.join(', ') %></strong>.</p>
+  <p class="flash flash-info">To go public and apply for a date with people, add your: <strong><%= missing.join(', ') %></strong>.</p>
 <% } %>
 
 <article>
   <header><h3>Visibility</h3></header>
   <p>Your profile is <strong><%= profile.isPublic ? 'public' : 'private' %></strong>.
-    <%= profile.isPublic ? 'Logged-in students can find you on Browse.' : "You're hidden from Browse, but you can still apply to people." %></p>
+    <%= profile.isPublic ? 'Logged-in students can find you on Browse.' : "You're hidden from Browse, but you can still apply for a date with people." %></p>
   <form method="post" action="/profile/visibility" class="inline-form">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
     <input type="hidden" name="isPublic" value="<%= profile.isPublic ? '0' : '1' %>">

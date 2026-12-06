@@ -58,7 +58,7 @@ router.post('/signup', requireLoggedOut, authLimiter, async (req, res, next) => 
     if (!id) {
       return res.status(400).render('signup', { title: 'Sign up', values, errors: { email: 'An account with this email already exists.' } });
     }
-    logIn(req, id, { type: 'success', message: 'Welcome! Finish your profile to go public and apply to people.' }, (err) => {
+    logIn(req, id, { type: 'success', message: 'Welcome! Finish your profile to go public and apply for a date with people.' }, (err) => {
       if (err) return next(err);
       res.redirect('/profile/edit');
     });

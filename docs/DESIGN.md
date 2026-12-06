@@ -58,7 +58,7 @@ Current Trinity University students, reaching the site mostly from phones via ca
 2. **Sign up:** email, first name, last name, password (twice).
    - Email must end in `@trinity.edu` (case-insensitive) and not already be registered.
    - Password at least 8 characters.
-3. Redirect to **Edit Profile** with a banner: "Finish your profile to go public and apply to people."
+3. Redirect to **Edit Profile** with a banner: "Finish your profile to go public and apply for a date with people."
 4. Fill in picture, graduation year, major(s), gender, interested in, pronouns, bio.
 5. Add up to 5 questions for applicants (optional, can be zero).
 6. Turn on **Public** (only allowed once the profile is complete).
