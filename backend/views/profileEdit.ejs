@@ -95,7 +95,7 @@
 <article id="questions">
   <header>
     <h3>Your questions (<%= questions.length %>/<%= maxQuestions %>)</h3>
-    <small class="muted">Everyone who applies to you must answer these. Editing or removing a question only affects future applications.</small>
+    <small class="muted">Everyone who applies to date you must answer these.</small>
   </header>
   <% questions.forEach(function (q, i) { %>
     <div class="question-row">
@@ -123,7 +123,7 @@
   <% if (questions.length < maxQuestions) { %>
     <form method="post" action="/profile/questions" class="question-edit">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <input name="question" maxlength="200" placeholder="Add a question, e.g. What's your ideal Saturday?" required>
+      <input name="question" maxlength="200" placeholder="Add a question" required>
       <button type="submit">Add</button>
     </form>
   <% } %>
