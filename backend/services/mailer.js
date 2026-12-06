@@ -5,12 +5,20 @@ const { formatDateTime } = require('../lib/time');
 
 const EMAIL_VIEWS = path.join(__dirname, '..', 'views', 'emails');
 
+/**
+ * Plain-text version of an email, sent alongside the HTML. A readable text part
+ * that matches the HTML is one of the things spam filters check.
+ */
 function htmlToText(html) {
   return html
-    .replace(/<a [^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gi, '$2 ($1)')
-    .replace(/<br\s*\/?>|<\/p>|<\/h\d>/gi, '\n')
+    .replace(/<head[\s\S]*?<\/head>/i, '')
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (m, href, text) => (text.trim() === href ? href : `${text.trim()}: ${href}`))
+    .replace(/<hr[^>]*>/gi, '\n--\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/p>|<\/h\d>/gi, '\n\n')
     .replace(/<[^>]+>/g, '')
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'").replace(/&#34;|&quot;/g, '"')
+    .split('\n').map((line) => line.trim()).join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -89,7 +97,7 @@ function createMailer(config, opts = {}) {
   async function send(to, subject, template, data, { force = false } = {}) {
     if (!to || (!to.isActive && !force)) return;
     const html = await ejs.renderFile(path.join(EMAIL_VIEWS, `${template}.ejs`), {
-      ...data, to, appUrl: config.appUrl, fmtTime: formatDateTime,
+      ...data, to, subject, appUrl: config.appUrl, fmtTime: formatDateTime,
     });
     const msg = { to: to.email, subject, html, text: htmlToText(html) };
     if (opts.capture) { outbox.push({ ...msg, template }); return; }
@@ -110,20 +118,20 @@ ${msg.text}
   return {
     outbox,
     newApplication: (recipient, submitter, appId) =>
-      fire(recipient, `${submitter.firstName} applied to date you`, 'newApplication', { submitter, appId }),
+      fire(recipient, `${submitter.firstName} applied to date you on DateABase`, 'newApplication', { submitter, appId }),
     applicationResponded: (submitter, recipient, response) =>
       fire(submitter,
-        response === 'accepted' ? `${recipient.firstName} accepted your application!` : `${recipient.firstName} passed on your application`,
+        response === 'accepted' ? `${recipient.firstName} accepted your DateABase application` : `Update on your application to ${recipient.firstName}`,
         'applicationResponded', { recipient, response }),
     newDate: (recipient, submitter, date) =>
-      fire(recipient, `${submitter.firstName} wants to go on a date`, 'newDate', { submitter, date }),
+      fire(recipient, `${submitter.firstName} sent you a date request on DateABase`, 'newDate', { submitter, date }),
     verifyEmail: (user, token) =>
-      fire(user, 'Verify your DateABase email', 'verifyEmail', { link: `${config.appUrl}/verify/${token}` }, { force: true }),
+      fire(user, 'Confirm your email address for DateABase', 'verifyEmail', { link: `${config.appUrl}/verify/${token}` }, { force: true }),
     passwordReset: (user, token) =>
       fire(user, 'Reset your DateABase password', 'passwordReset', { link: `${config.appUrl}/reset/${token}` }, { force: true }),
     dateResponded: (submitter, recipient, date) =>
       fire(submitter,
-        date.response === 'accepted' ? `${recipient.firstName} accepted your date` : `${recipient.firstName} declined your date`,
+        date.response === 'accepted' ? `${recipient.firstName} accepted your date request` : `${recipient.firstName} declined your date request`,
         'dateResponded', { recipient, date }),
   };
 }

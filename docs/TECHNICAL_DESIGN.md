@@ -409,7 +409,13 @@ ORDER BY matchedAt DESC;
   - The message goes to `POST https://gmail.googleapis.com/gmail/v1/users/me/messages/send` as `{ raw: <base64url> }`.
   - Uses the built-in `fetch` with a 15 s timeout, and needs no extra packages.
   - Settings: `GMAIL_USER`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` (scope `gmail.send`).
-- One function per event (`newApplication`, `applicationResponded`, `newDate`, `dateResponded`). Each renders `views/emails/<type>.ejs` to HTML with a plain-text fallback, and links use `APP_URL`.
+- One function per event (`newApplication`, `applicationResponded`, `newDate`, `dateResponded`, `verifyEmail`, `passwordReset`). Each renders `views/emails/<type>.ejs` to HTML with a plain-text fallback, and links use `APP_URL`.
+- **Spam-filter guidelines** for email content (keep these when adding emails):
+  - Every email is a full HTML document (`_wrap_start` / `_wrap_end`, `<title>` = subject) with a matching plain-text part from `htmlToText` (links as `text: url`).
+  - Plain, specific subjects that name DateABase, with no `!`, all caps, or hype.
+  - Several sentences of real text around one or two links; no images and no hidden text.
+  - The footer says why the person got the email, what DateABase is, and how to stop emails (deactivate in Settings), and links the privacy policy.
+  - Verify and reset emails also show the raw link.
 - Called after the DB commit with `mailer.x(...).catch(err => console.error(...))`. It is never awaited in the request path.
 - Skipped if the recipient is inactive.
 - If any `GMAIL_*` setting is unset (local dev/tests), the mailer logs the email to the console instead of sending. Startup logs which mode is active.
@@ -529,3 +535,4 @@ Claude implements everything, in this order. Each step ends in a working, commit
 | 2026-12-06 | `/privacy` page served by `routes/pages.js`; `CONTACT_EMAIL` config | Public policy with a configurable contact address for deletion requests |
 | 2026-12-06 | Email verification + password reset with hashed single-use tokens in `EmailToken`; `migrate()` for column additions | Close the impersonation gap; reuse the Gmail sender; schema.sql can't alter existing tables |
 | 2026-12-06 | Sign out sessions with `passwordChangedAt` vs. session `authAt` | Session stores can't be searched by user; this works with any store |
+| 2026-12-06 | Rewrote email templates for deliverability | Emails landed in spam; full HTML documents, matching text parts, calmer subjects, and an identifying footer |
