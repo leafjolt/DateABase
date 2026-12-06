@@ -1,0 +1,2 @@
+<% var labels = { 'accepted': 'Accepted', 'denied': 'Declined', 'not responded': 'Pending', 'cancelled': 'Cancelled', 'expired': 'Expired' }; %>
+<span class="status status-<%= status.replace(' ', '-') %>"><%= labels[status] || status %></span>

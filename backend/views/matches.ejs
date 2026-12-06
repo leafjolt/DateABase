@@ -1,0 +1,15 @@
+<h2>Matches</h2>
+<% if (!items.length) { %>
+  <article><p>No matches yet. When someone accepts your application (or you accept theirs), they'll show up here.</p></article>
+<% } %>
+<% items.forEach(function (m) { %>
+  <article class="match">
+    <a href="/users/<%= m.id %>"><%- include('partials/avatar', { user: m, size: 'small' }) %></a>
+    <div class="list-item-body">
+      <strong><a href="/users/<%= m.id %>"><%= m.firstName %> <%= m.lastName %></a></strong>
+      <div><a href="mailto:<%= m.email %>"><%= m.email %></a></div>
+      <small class="muted">Matched <%= fmt.date(m.matchedAt) %></small>
+    </div>
+    <a href="/matches/<%= m.id %>/dates/new" role="button">Propose a date</a>
+  </article>
+<% }) %>

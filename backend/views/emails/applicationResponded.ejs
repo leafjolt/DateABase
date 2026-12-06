@@ -1,0 +1,10 @@
+<%- include('_wrap_start') %>
+<% if (response === 'accepted') { %>
+  <p><strong><%= recipient.firstName %></strong> accepted your application. It's a match!</p>
+  <p>You can now see each other's email and propose a date.</p>
+  <p><a href="<%= appUrl %>/matches">Go to your matches</a></p>
+<% } else { %>
+  <p><%= recipient.firstName %> passed on your application this time. There are plenty of other people to meet.</p>
+  <p><a href="<%= appUrl %>/">Keep browsing</a></p>
+<% } %>
+<%- include('_wrap_end') %>

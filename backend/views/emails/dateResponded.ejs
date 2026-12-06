@@ -1,0 +1,8 @@
+<%- include('_wrap_start') %>
+<% if (date.response === 'accepted') { %>
+  <p><strong><%= recipient.firstName %></strong> accepted your date for <strong><%= fmtTime(date.time) %></strong>. Have fun!</p>
+<% } else { %>
+  <p><%= recipient.firstName %> declined your date for <%= fmtTime(date.time) %>.</p>
+<% } %>
+  <p><a href="<%= appUrl %>/dates">See your dates</a></p>
+<%- include('_wrap_end') %>

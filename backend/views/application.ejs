@@ -1,0 +1,35 @@
+<article>
+  <header>
+    <p class="muted"><%= app.iAmRecipient ? 'Application from' : 'Your application to' %></p>
+    <a href="/users/<%= other.id %>" class="profile-header plain-link">
+      <%- include('partials/avatar', { user: other, size: 'small' }) %>
+      <div>
+        <h3><%= other.firstName %> <%= other.lastName %></h3>
+        <small><%= other.year ? 'Class of ' + other.year : '' %><%= other.majors.length ? ' · ' + other.majors.map(function (m) { return m.name; }).join(' / ') : '' %></small>
+      </div>
+    </a>
+  </header>
+  <p><%- include('partials/status', { status: app.response }) %> <small class="muted">Sent <%= fmt.dateTime(app.createdAt) %></small></p>
+  <h4>Message</h4>
+  <p class="prewrap"><%= app.message %></p>
+  <% app.answers.forEach(function (a) { %>
+    <h5><%= a.question %></h5>
+    <p class="prewrap"><%= a.answer %></p>
+  <% }) %>
+  <% if (app.iAmRecipient && app.response === 'not responded') { %>
+    <footer class="row-actions">
+      <form method="post" action="/applications/<%= app.id %>/respond" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="response" value="accepted">
+        <button type="submit">Accept</button>
+      </form>
+      <form method="post" action="/applications/<%= app.id %>/respond" class="inline-form" data-confirm="Decline this application? This can't be undone.">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <input type="hidden" name="response" value="denied">
+        <button type="submit" class="secondary outline">Decline</button>
+      </form>
+    </footer>
+  <% } else if (app.response === 'accepted') { %>
+    <footer><a href="/matches" role="button">Go to Matches</a></footer>
+  <% } %>
+</article>

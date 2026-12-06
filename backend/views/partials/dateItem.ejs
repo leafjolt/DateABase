@@ -1,0 +1,33 @@
+<% var expired = d.response === 'not responded' && d.time <= nowIso; %>
+<article class="date-item">
+  <div class="match">
+    <a href="/users/<%= d.otherId %>"><%- include('avatar', { user: d, size: 'small' }) %></a>
+    <div class="list-item-body">
+      <strong><%= d.firstName %> <%= d.lastName %></strong>
+      <div><%= fmt.dateTime(d.time) %></div>
+    </div>
+    <%- include('status', { status: expired ? 'expired' : d.response }) %>
+  </div>
+  <p class="prewrap"><%= d.info %></p>
+  <% if (d.response === 'not responded') { %>
+    <div class="row-actions">
+      <% if (mode === 'incoming') { %>
+        <% if (!expired) { %>
+        <form method="post" action="/dates/<%= d.id %>/respond" class="inline-form">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="response" value="accepted">
+          <button type="submit">Accept</button>
+        </form>
+        <% } %>
+        <form method="post" action="/dates/<%= d.id %>/respond" class="inline-form" data-confirm="Decline this date?">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="response" value="denied">
+          <button type="submit" class="secondary outline">Decline</button>
+        </form>
+      <% } else if (mode === 'outgoing') { %>
+        <form method="post" action="/dates/<%= d.id %>/cancel" class="inline-form" data-confirm="Cancel this date request?">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <button type="submit" class="secondary outline">Cancel request</button>
+        </form>
+      <% } %>
+    </div>
+  <% } %>
+</article>
