@@ -189,6 +189,10 @@ test('full application → match → date flow with emails', async () => {
   await tick();
   assert.equal(mailer.outbox.at(-1).template, 'dateResponded');
   assert.match((await bob.get('/dates')).text, /Upcoming[\s\S]*Amy Test/);
+  // Request history is kept, in sections that start collapsed.
+  const amyDates = (await amy.get('/dates')).text;
+  assert.match(amyDates, /<details class="date-section">\s*<summary><h3>Requests to you/);
+  assert.doesNotMatch(amyDates, /<details class="date-section" open/);
 });
 
 test('expired date requests cannot be accepted', async () => {

@@ -392,7 +392,7 @@ ORDER BY matchedAt DESC;
 - **Create:** require a match (§4.5), the other party active, `time > now`, and info 1–500 characters. `INSERT`. A violation of the `uq_date_pending` partial unique index means "You already have a pending request to this person." After commit, email the recipient.
 - **Respond:** `UPDATE "Date" SET response=:r, respondedAt=now WHERE id=? AND recipient_id=:me AND response='not responded' AND <submitter active>`. Accepting additionally requires `time > now` (otherwise "Expired"). Then email the submitter.
 - **Cancel:** `UPDATE ... SET response='cancelled', respondedAt=now WHERE id=? AND submitter_id=:me AND response='not responded'`. No email.
-- **Dates page:** three queries — Incoming (`recipient_id=:me`), Outgoing (`submitter_id=:me`), Upcoming (`response='accepted' AND time > now`, either side) — each filtered to active counterparts. A pending request with `time <= now` is labelled "Expired" in the view.
+- **Dates page:** three queries — Incoming (`recipient_id=:me`), Outgoing (`submitter_id=:me`), Upcoming (`response='accepted' AND time > now`, either side) — each filtered to active counterparts. A pending request with `time <= now` is labelled "Expired" in the view. Incoming and Outgoing render inside native `<details class="date-section">` elements (no JS, so the CSP is unaffected), closed by default; the `<summary>` shows the count and the number still waiting.
 
 ### F8. Image upload — `middleware/upload.js`, `routes/uploads.js`
 - `multer.diskStorage` writes to `${DATA_DIR}/uploads`, with filename `${crypto.randomUUID()}.${ext}`.
