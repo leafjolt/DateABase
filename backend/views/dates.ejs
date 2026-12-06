@@ -5,10 +5,21 @@
 <% if (!upcoming.length) { %><p class="muted">No upcoming dates.</p><% } %>
 <% upcoming.forEach(function (d) { %><%- include('partials/dateItem', { d: d, mode: 'upcoming' }) %><% }) %>
 
-<h3>Requests to you</h3>
-<% if (!incoming.length) { %><p class="muted">None yet.</p><% } %>
-<% incoming.forEach(function (d) { %><%- include('partials/dateItem', { d: d, mode: 'incoming' }) %><% }) %>
+<%
+  // Requests still waiting on an answer (not yet expired), shown in each section's heading.
+  var waiting = function (list) { return list.filter(function (d) { return d.response === 'not responded' && d.time > nowIso; }).length; };
+  var incomingWaiting = waiting(incoming), outgoingWaiting = waiting(outgoing);
+%>
+<details class="date-section">
+  <summary><h3>Requests to you <small class="muted">(<%= incoming.length %>)</small></h3>
+    <% if (incomingWaiting) { %><mark class="badge"><%= incomingWaiting %> waiting for your answer</mark><% } %></summary>
+  <% if (!incoming.length) { %><p class="muted">None yet.</p><% } %>
+  <% incoming.forEach(function (d) { %><%- include('partials/dateItem', { d: d, mode: 'incoming' }) %><% }) %>
+</details>
 
-<h3>Requests you sent</h3>
-<% if (!outgoing.length) { %><p class="muted">None yet.</p><% } %>
-<% outgoing.forEach(function (d) { %><%- include('partials/dateItem', { d: d, mode: 'outgoing' }) %><% }) %>
+<details class="date-section">
+  <summary><h3>Requests you sent <small class="muted">(<%= outgoing.length %>)</small></h3>
+    <% if (outgoingWaiting) { %><small class="muted"><%= outgoingWaiting %> waiting for an answer</small><% } %></summary>
+  <% if (!outgoing.length) { %><p class="muted">None yet.</p><% } %>
+  <% outgoing.forEach(function (d) { %><%- include('partials/dateItem', { d: d, mode: 'outgoing' }) %><% }) %>
+</details>

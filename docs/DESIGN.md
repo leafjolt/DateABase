@@ -183,7 +183,7 @@ Current Trinity University students, reaching the site mostly from phones via ca
   - The recipient can accept or deny; the response is final.
   - The sender can cancel while it is pending.
 - **Status values:** `not responded`, `accepted`, `denied`, `cancelled`.
-- **Dates page:** *Incoming*, *Outgoing*, and *Upcoming* (accepted with a future time).
+- **Dates page:** *Upcoming* (accepted with a future time) is always shown. *Requests to you* and *Requests you sent* keep the full history but are collapsible sections, closed by default, so accepted dates don't take up the screen twice. Each heading shows the total count and how many are still waiting for an answer.
 - **Edge case:** A pending request whose time has passed shows as "Expired" and can no longer be accepted (it can still be denied or cancelled).
 
 ### F8. Image upload
@@ -285,3 +285,4 @@ Sent from the project's Gmail account. Every email includes a link back to the r
 | 2026-12-06 | Add a public Privacy Policy; offer manual deletion on request | Students should know who sees their data; deactivation alone never removes it |
 | 2026-12-06 | Require email verification; add password reset | Gmail sending works now; stops students registering with someone else's address |
 | 2026-12-06 | Unverified accounts can be taken over by a new signup with the same email | Owner of the inbox wins; no waiting period or manual cleanup |
+| 2026-12-06 | Request lists on the Dates page collapse by default | Keep history without showing accepted dates twice next to Upcoming |
