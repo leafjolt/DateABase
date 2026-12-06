@@ -88,6 +88,7 @@ DateABase/
     │   ├── matches.js
     │   ├── dates.js
     │   ├── settings.js
+    │   ├── pages.js             # static pages (/privacy)
     │   └── uploads.js
     ├── lib/
     │   ├── validate.js          # small validation helpers
@@ -260,6 +261,7 @@ All state-changing routes are `POST` and require a CSRF token. Every `POST` ends
 | GET/POST | `/signup` | logged out | Create account |
 | GET/POST | `/login` | logged out | Log in (+ reactivate) |
 | POST | `/logout` | login | Destroy session |
+| GET | `/privacy` | any | Privacy Policy (`routes/pages.js`, `views/privacy.ejs`; contact address from `CONTACT_EMAIL`, falling back to `GMAIL_USER`) |
 | GET | `/users/:id` | login | View profile (visibility rules) |
 | GET | `/profile/edit` | login | Edit profile + questions |
 | POST | `/profile` | login | Save profile fields |
@@ -500,3 +502,4 @@ Claude implements everything, in this order. Each step ends in a working, commit
 | 2026-12-04 | Uploads served only to users who can view the owner's profile | Privacy |
 | 2026-12-04 | Pinned `better-sqlite3` to v12 | v13.2 native binary crashes on this machine's Node 22.13 |
 | 2026-12-04 | Session store injected into `createApp` | Testability; library timer bug |
+| 2026-12-06 | `/privacy` page served by `routes/pages.js`; `CONTACT_EMAIL` config | Public policy with a configurable contact address for deletion requests |

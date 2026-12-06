@@ -223,6 +223,7 @@ Sent from the project's Gmail account. Every email includes a link back to the r
 | Dates | `/dates` | Self |
 | Propose date | `/matches/:userId/dates/new` | Matched users |
 | Settings (deactivate) | `/settings` | Self |
+| Privacy Policy | `/privacy` | Anyone (linked in the footer and on signup) |
 
 **Global nav (logged in):** Browse · Inbox (pending count badge) · Matches · Dates · My Profile · Log out.
 
@@ -238,6 +239,8 @@ Sent from the project's Gmail account. Every email includes a link back to the r
 - Emails are only revealed between matched users.
 - Application contents are visible only to the two people involved.
 - Passwords are hashed with bcrypt.
+- A public **Privacy Policy** at `/privacy` (`views/privacy.ejs`) covers what's collected, who sees what, emails, the one cookie, service providers (Railway, Gmail, jsDelivr), deactivation, and deletion on request through `CONTACT_EMAIL`. **Keep it in sync** when data collection, visibility, or providers change, and bump the effective date in `routes/pages.js`.
+- Deletion on request is a manual job for the team: remove or anonymize the user's row and profile data. The app itself still only deactivates.
 - Known v1 risk: without email verification, someone could register using another student's address. This was accepted to meet the 24-hour deadline.
 
 ## 10. Open Questions
@@ -272,3 +275,4 @@ Sent from the project's Gmail account. Every email includes a link back to the r
 | 2026-12-04 | No password reset in v1 | Scope |
 | 2026-12-04 | Date request = time + info (no separate location) | Keep proposal schema |
 | 2026-12-04 | Application/date responses are final; no withdrawing applications | Simplicity |
+| 2026-12-06 | Add a public Privacy Policy; offer manual deletion on request | Students should know who sees their data; deactivation alone never removes it |

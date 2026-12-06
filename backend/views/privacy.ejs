@@ -1,0 +1,62 @@
+<article class="prose">
+  <header>
+    <h2>Privacy Policy</h2>
+    <p class="muted">Effective <%= effective %></p>
+  </header>
+
+  <p>DateABase is a matchmaking site for Trinity University students, built and run by students as a class project. It is not an official Trinity University service. This page explains what we collect, who can see it, and what you can do about it.</p>
+
+  <h3>What we collect</h3>
+  <ul>
+    <li><strong>Account:</strong> your @trinity.edu email address, first and last name, and password. We store only a scrambled (bcrypt-hashed) version of your password, never the password itself.</li>
+    <li><strong>Profile:</strong> your picture, graduation year, major(s), gender, the genders you're interested in, pronouns, bio, and whether your profile is public.</li>
+    <li><strong>Activity:</strong> the questions you write for applicants, applications you send and receive (the message and answers), whether they were accepted or declined, and date requests (the proposed time and note) and their responses.</li>
+    <li><strong>Technical:</strong> a login cookie (see <a href="#cookies">Cookies</a>) and your IP address. The app holds IP addresses briefly in memory to limit repeated login and signup attempts; it doesn't save them. Our hosting provider may keep standard request logs that include IP addresses.</li>
+  </ul>
+  <p>We don't collect your location, contacts, or anything from other sites, and we don't use analytics, advertising, or tracking tools.</p>
+
+  <h3>Who can see what</h3>
+  <ul>
+    <li><strong>Public profile:</strong> any logged-in DateABase user can see your profile: picture, name, pronouns, year, major(s), gender, who you're interested in, and bio. Browse cards show your first name and last initial.</li>
+    <li><strong>Private profile:</strong> you're hidden from browse. People you've applied to, or who have applied to you, can still see your profile.</li>
+    <li><strong>Applications</strong> (message and answers) are visible only to the person who sent it and the person who received it.</li>
+    <li><strong>Your email address</strong> is shown only to your matches: people whose application you accepted, or who accepted yours.</li>
+    <li><strong>Date requests</strong> are visible only to the two people involved.</li>
+    <li><strong>Logged-out visitors and search engines</strong> can't see any profiles or pictures. We ask search engines not to index the site.</li>
+    <li><strong>The project team</strong> can access the database to run, fix, and protect the site. We don't browse it for other reasons.</li>
+  </ul>
+
+  <h3>Emails we send</h3>
+  <p>We email you when someone applies to date you, when someone responds to your application, when a match sends you a date request, and when someone responds to your date request. We don't send marketing email, and we never send email to deactivated accounts.</p>
+
+  <h3 id="cookies">Cookies</h3>
+  <p>We use one cookie, <code>dab.sid</code>, to keep you logged in and to protect forms from forgery. It expires after 14 days or when you log out. We don't use any other cookies.</p>
+
+  <h3>Services we rely on</h3>
+  <p>We don't sell your information or share it for advertising. A few services handle data so the site can work:</p>
+  <ul>
+    <li><strong>Railway</strong> hosts the site. The database and uploaded pictures are stored on its servers.</li>
+    <li><strong>Google (Gmail)</strong> sends our notification emails, so your email address and the email's contents pass through Google.</li>
+    <li><strong>jsDelivr</strong> delivers the site's stylesheet, so it sees your IP address when a page loads.</li>
+  </ul>
+  <p>We'd also share information if the law required it.</p>
+
+  <h3>How long we keep it, and your choices</h3>
+  <ul>
+    <li><strong>Edit</strong> your profile at any time, or <strong>make it private</strong> to leave browse.</li>
+    <li><strong>Deactivate</strong> your account in Settings. That hides you everywhere on DateABase and stops all emails, but it doesn't delete anything. Log in again to reactivate.</li>
+    <li><strong>Delete:</strong> we keep your information while the project runs. If you want it permanently deleted, <%- contactEmail ? `email us at <a href="mailto:${contactEmail}">${contactEmail}</a>` : 'contact the DateABase team' %> from your @trinity.edu address and we'll remove your account and profile. Applications and date requests you sent may remain in the other person's history, without your profile attached.</li>
+  </ul>
+
+  <h3>Security</h3>
+  <p>The site uses HTTPS, stores only hashed passwords, and shows profiles and pictures only to logged-in users. No system is perfectly secure, so please don't put anything in your profile or messages that you wouldn't want another student to see.</p>
+
+  <h3>Who can use DateABase</h3>
+  <p>DateABase is for current Trinity University students with a @trinity.edu email address.</p>
+
+  <h3>Changes</h3>
+  <p>If we change this policy, we'll update it here and change the effective date above.</p>
+
+  <h3>Contact</h3>
+  <p>Questions or requests: <%- contactEmail ? `<a href="mailto:${contactEmail}">${contactEmail}</a>` : 'contact the DateABase team' %>.</p>
+</article>

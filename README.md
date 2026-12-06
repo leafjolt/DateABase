@@ -46,6 +46,7 @@ Then edit `.env`:
 | `SESSION_SECRET` | **Yes in production** | Long random string that signs login cookies. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
 | `DATA_DIR` | No (default `./data`) | Folder for the database (`dateabase.db`), login sessions (`sessions.db`), and uploaded pictures (`uploads/`). Use `/data` on Railway. |
 | `APP_URL` | Yes for email links | Public base URL, e.g. `http://localhost:3000` or `https://dateabase.up.railway.app`. |
+| `CONTACT_EMAIL` | No (default `GMAIL_USER`) | Address shown on the [privacy policy](backend/views/privacy.ejs) (`/privacy`) for questions and deletion requests. |
 | `GMAIL_USER` | No | Gmail address that sends notifications. **If this or any `GMAIL_*` value below is blank, emails are printed to the server console instead of sent.** |
 | `GMAIL_CLIENT_ID` | To send email | OAuth client ID from Google Cloud (see [Gmail setup](#gmail-setup)). |
 | `GMAIL_CLIENT_SECRET` | To send email | OAuth client secret. |
