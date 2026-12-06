@@ -15,14 +15,74 @@ function htmlToText(html) {
     .trim();
 }
 
+const TOKEN_URL = 'https://oauth2.googleapis.com/token';
+const SEND_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
+const TIMEOUT_MS = 15000;
+
 /**
- * @param {object} config  needs appUrl, gmailUser, gmailAppPassword
- * @param {object} [opts]  { capture: true } stores emails in mailer.outbox instead of sending (tests)
+ * Sends through the Gmail REST API over HTTPS. Railway blocks outbound SMTP on
+ * non-Pro plans, so SMTP (smtp.gmail.com) times out there.
+ * Auth is an OAuth refresh token for GMAIL_USER with the gmail.send scope.
+ */
+function createGmailApiSender(config, fetchImpl = fetch) {
+  const composer = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: 'windows' });
+  let accessToken = null;
+  let expiresAt = 0;
+
+  async function getAccessToken() {
+    if (accessToken && Date.now() < expiresAt) return accessToken;
+    const res = await fetchImpl(TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: config.gmailClientId,
+        client_secret: config.gmailClientSecret,
+        refresh_token: config.gmailRefreshToken,
+        grant_type: 'refresh_token',
+      }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok || !body.access_token) {
+      throw new Error(`Gmail token refresh failed (${res.status}): ${body.error || ''} ${body.error_description || ''}`.trim());
+    }
+    accessToken = body.access_token;
+    // Refresh a minute early so a token never expires mid-request.
+    expiresAt = Date.now() + ((body.expires_in || 3600) - 60) * 1000;
+    return accessToken;
+  }
+
+  return async function sendViaApi(msg) {
+    const { message } = await composer.sendMail(msg);
+    const token = await getAccessToken();
+    const res = await fetchImpl(SEND_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ raw: message.toString('base64url') }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      if (res.status === 401) accessToken = null;
+      const text = await res.text().catch(() => '');
+      throw new Error(`Gmail send failed (${res.status}): ${text.slice(0, 300)}`);
+    }
+  };
+}
+
+/** True when every Gmail API setting is present. */
+function gmailConfigured(config) {
+  return Boolean(config.gmailUser && config.gmailClientId && config.gmailClientSecret && config.gmailRefreshToken);
+}
+
+/**
+ * @param {object} config  needs appUrl; to send for real also gmailUser, gmailClientId, gmailClientSecret, gmailRefreshToken
+ * @param {object} [opts]  { capture: true } stores emails in mailer.outbox instead of sending (tests);
+ *                         { fetch } overrides global fetch (tests)
  */
 function createMailer(config, opts = {}) {
   const outbox = [];
-  const transport = !opts.capture && config.gmailUser
-    ? nodemailer.createTransport({ service: 'gmail', auth: { user: config.gmailUser, pass: config.gmailAppPassword } })
+  const deliver = !opts.capture && gmailConfigured(config)
+    ? createGmailApiSender(config, opts.fetch)
     : null;
 
   async function send(to, subject, template, data) {
@@ -32,11 +92,13 @@ function createMailer(config, opts = {}) {
     });
     const msg = { to: to.email, subject, html, text: htmlToText(html) };
     if (opts.capture) { outbox.push({ ...msg, template }); return; }
-    if (!transport) {
-      console.log(`[mail:dev] to=${msg.to} subject="${subject}"\n${msg.text}\n`);
+    if (!deliver) {
+      console.log(`[mail:dev] to=${msg.to} subject="${subject}"
+${msg.text}
+`);
       return;
     }
-    await transport.sendMail({ from: `DateABase <${config.gmailUser}>`, ...msg });
+    await deliver({ from: `DateABase <${config.gmailUser}>`, ...msg });
   }
 
   /** Fire-and-forget wrapper: never throws into the request. Returns the promise for tests. */
@@ -61,4 +123,4 @@ function createMailer(config, opts = {}) {
   };
 }
 
-module.exports = { createMailer };
+module.exports = { createMailer, gmailConfigured };

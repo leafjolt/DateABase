@@ -5,7 +5,7 @@ Matchmaking for Trinity University students. Students sign up with a `@trinity.e
 - Product design: [docs/DESIGN.md](docs/DESIGN.md)
 - Technical design: [docs/TECHNICAL_DESIGN.md](docs/TECHNICAL_DESIGN.md)
 
-**Stack:** Node 22 · Express 5 · EJS (server-rendered) · SQLite (better-sqlite3 v12) · express-session · bcryptjs · multer · Nodemailer (Gmail SMTP). Deploys to Railway with a volume mounted at `/data`.
+**Stack:** Node 22 · Express 5 · EJS (server-rendered) · SQLite (better-sqlite3 v12) · express-session · bcryptjs · multer · Gmail API (HTTPS) for email. Deploys to Railway with a volume mounted at `/data`.
 
 ---
 
@@ -46,8 +46,10 @@ Then edit `.env`:
 | `SESSION_SECRET` | **Yes in production** | Long random string that signs login cookies. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
 | `DATA_DIR` | No (default `./data`) | Folder for the database (`dateabase.db`), login sessions (`sessions.db`), and uploaded pictures (`uploads/`). Use `/data` on Railway. |
 | `APP_URL` | Yes for email links | Public base URL, e.g. `http://localhost:3000` or `https://dateabase.up.railway.app`. |
-| `GMAIL_USER` | No | Gmail address that sends notifications. **If blank, emails are printed to the server console instead of sent.** |
-| `GMAIL_APP_PASSWORD` | With `GMAIL_USER` | 16-character Gmail app password (see [Gmail setup](#gmail-setup)). |
+| `GMAIL_USER` | No | Gmail address that sends notifications. **If this or any `GMAIL_*` value below is blank, emails are printed to the server console instead of sent.** |
+| `GMAIL_CLIENT_ID` | To send email | OAuth client ID from Google Cloud (see [Gmail setup](#gmail-setup)). |
+| `GMAIL_CLIENT_SECRET` | To send email | OAuth client secret. |
+| `GMAIL_REFRESH_TOKEN` | To send email | Refresh token for `GMAIL_USER` with the `gmail.send` scope. |
 
 `.env` is gitignored. Never commit it.
 
@@ -106,7 +108,9 @@ Runs the integration tests against a throwaway in-memory database. No `.env` is 
    DATA_DIR=/data
    APP_URL=https://<your-app>.up.railway.app
    GMAIL_USER=<sender gmail address>
-   GMAIL_APP_PASSWORD=<app password>
+   GMAIL_CLIENT_ID=<oauth client id>
+   GMAIL_CLIENT_SECRET=<oauth client secret>
+   GMAIL_REFRESH_TOKEN=<refresh token>
    ```
    Railway sets `PORT` itself.
 6. Under **Networking**, click **Generate Domain**, then set `APP_URL` to that domain.
@@ -116,10 +120,28 @@ Runs the integration tests against a throwaway in-memory database. No `.env` is 
 Every push to `main` redeploys automatically. The data on the volume is kept between deploys.
 
 ### Gmail setup
-1. Create a Gmail account just for the app.
-2. Turn on **2-Step Verification** (Google Account → Security).
-3. Go to Google Account → Security → **App passwords**, create one named "DateABase", and copy the 16-character password.
-4. Put the address in `GMAIL_USER` and the app password in `GMAIL_APP_PASSWORD`.
+Email goes out through the **Gmail API over HTTPS**, not SMTP. Railway blocks outgoing SMTP on its Free, Trial and Hobby plans, so `smtp.gmail.com` just times out there. This is one-time setup, about 10 minutes. Do every step while signed in as the sender Gmail account.
+
+1. **Create a Google Cloud project.** Go to https://console.cloud.google.com, open the project picker, choose **New project**, and name it `DateABase`.
+2. **Enable the Gmail API.** Go to **APIs & Services → Library**, search for "Gmail API", and click **Enable**.
+3. **Set up the consent screen.** Go to **Google Auth Platform** (also listed as **OAuth consent screen**) and click **Get started**.
+   - App name: `DateABase`. Support email: the sender address.
+   - Audience: **External**. Contact email: the sender address. Agree and click **Create**.
+4. **Publish the app.** Go to **Audience** and click **Publish app**, then confirm, so the status reads **In production**. Skip verification: you're the only one who signs in. If you leave it in **Testing**, the refresh token stops working after 7 days.
+5. **Create OAuth credentials.** Go to **Clients → Create client**.
+   - Application type: **Web application**.
+   - Authorized redirect URI: `https://developers.google.com/oauthplayground`.
+   - Click **Create**, then copy the **Client ID** and **Client secret**.
+6. **Get a refresh token.** Open https://developers.google.com/oauthplayground.
+   - Click the gear icon (top right), tick **Use your own OAuth credentials**, and paste in the client ID and secret.
+   - In **Step 1**, type `https://www.googleapis.com/auth/gmail.send` in the box at the bottom and click **Authorize APIs**.
+   - Sign in as the sender account. On "Google hasn't verified this app", click **Advanced → Go to DateABase (unsafe)**, then **Continue**. It's your own app, so this warning is expected.
+   - In **Step 2**, click **Exchange authorization code for tokens** and copy the **Refresh token**.
+7. **Set the Railway variables** (and local `.env`, to test from your machine):
+   - Set `GMAIL_USER`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_REFRESH_TOKEN`.
+   - Delete the old `GMAIL_APP_PASSWORD` if it's there.
+
+   On startup the logs should say `[mail] sending via Gmail API as <address>`.
 
 Gmail allows about 500 emails per day, which is plenty for this project.
 
@@ -133,6 +155,9 @@ Gmail allows about 500 emails per day, which is plenty for this project.
 | Crash or `Segmentation fault` when the server starts | Make sure `better-sqlite3` is v12 (`npm ls better-sqlite3`). v13.2 crashes on Node 22.13. Run `npm install` again so the package lock is respected. |
 | `EADDRINUSE` | Something else is using port 3000. Stop it or set `PORT=3001`. |
 | Logged out immediately on a deployed site | `NODE_ENV=production` needs HTTPS. Use the Railway `https://` domain, not plain `http://`. |
-| No emails arrive | Check the server logs for `[mail] failed`. Confirm the app password and that 2-Step Verification is on. With `GMAIL_USER` blank, emails only appear in the console. |
+| No emails arrive | Check the server logs. `[mail] Gmail API not configured` means a `GMAIL_*` variable is blank. `[mail] failed: ...` shows Google's error (see the next rows). |
+| `[mail] failed: Gmail token refresh failed (400): invalid_grant` | The refresh token expired or was revoked. Usually the consent screen is still in **Testing**: publish it, then redo step 6 of [Gmail setup](#gmail-setup). |
+| `[mail] failed: Gmail send failed (403)` | The Gmail API isn't enabled in the project, or the token lacks the `gmail.send` scope. Redo steps 2 and 6. |
+| `[mail] failed: Connection timeout` | Old SMTP build. Deploy the current code, which uses HTTPS. |
 | "Too many attempts" on login or signup | Rate limit: 10 tries per 15 minutes per IP. Wait or restart the server locally. |
 | Data disappeared after a Railway deploy | The volume isn't mounted at `/data`, or `DATA_DIR` isn't `/data`. |

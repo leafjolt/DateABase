@@ -21,7 +21,7 @@ A single server-rendered Node.js app. There is no separate frontend and no JSON 
  │   ├─ routes/*  ──►  services/*  ──►  db (better-sqlite3, sync)             │
  │   ├─ views/*.ejs (server-rendered HTML)                                    │
  │   ├─ multer ──► /data/uploads/*.jpg|png|webp                               │
- │   └─ mailer (Nodemailer) ─────────────────────────────►  Gmail SMTP        │
+ │   └─ mailer (Gmail API) ──────────────────────────────►  Gmail API (HTTPS) │
  │                                                                            │
  │  Volume mounted at /data:  dateabase.db, sessions.db, uploads/             │
  └────────────────────────────────────────────────────────────────────────────┘
@@ -41,7 +41,7 @@ A single server-rendered Node.js app. There is no separate frontend and no JSON 
 | Sessions | `express-session` + `better-sqlite3-session-store` | Sessions survive restarts. The store is passed into `createApp` so tests can use `MemoryStore` (the SQLite store always starts a cleanup timer, ignoring `clear: false`). |
 | Passwords | `bcryptjs` (cost 12) | Already installed |
 | Uploads | `multer` (disk storage) | 5 MB limit, MIME + extension allowlist |
-| Email | `nodemailer` with Gmail SMTP + app password | |
+| Email | Gmail REST API over HTTPS (OAuth refresh token); `nodemailer` only builds the MIME message | Railway blocks SMTP on non-Pro plans |
 | Security | `helmet`, `express-rate-limit`, custom CSRF token | |
 | Config | `dotenv` | Local only; Railway injects env vars |
 | Dev | `nodemon` | `npm run dev` |
@@ -379,11 +379,16 @@ ORDER BY matchedAt DESC;
 - The multipart form posts to a separate route, so the CSRF token is sent as a hidden field and multer runs before the CSRF check on that route.
 
 ### F9. Email — `services/mailer.js`
-- Nodemailer transport: `service: 'gmail'`, auth `{ user: GMAIL_USER, pass: GMAIL_APP_PASSWORD }`.
+- Transport: the Gmail REST API over HTTPS. Railway blocks outbound SMTP on Free/Trial/Hobby plans, so SMTP timed out in production.
+  - Nodemailer's `streamTransport` builds the raw MIME message.
+  - An access token comes from `POST https://oauth2.googleapis.com/token` with `grant_type=refresh_token` and is cached in memory until a minute before it expires (or until a 401).
+  - The message goes to `POST https://gmail.googleapis.com/gmail/v1/users/me/messages/send` as `{ raw: <base64url> }`.
+  - Uses the built-in `fetch` with a 15 s timeout, and needs no extra packages.
+  - Settings: `GMAIL_USER`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` (scope `gmail.send`).
 - One function per event (`newApplication`, `applicationResponded`, `newDate`, `dateResponded`). Each renders `views/emails/<type>.ejs` to HTML with a plain-text fallback, and links use `APP_URL`.
 - Called after the DB commit with `mailer.x(...).catch(err => console.error(...))`. It is never awaited in the request path.
 - Skipped if the recipient is inactive.
-- If `GMAIL_USER` is unset (local dev/tests), the mailer logs the email to the console instead of sending.
+- If any `GMAIL_*` setting is unset (local dev/tests), the mailer logs the email to the console instead of sending. Startup logs which mode is active.
 
 ### F10. Deactivation — `routes/settings.js`
 - `POST /settings/deactivate` (with a confirm checkbox): `UPDATE User SET isActive=0, deactivatedAt=now WHERE id=:me`, then destroy the session and redirect to `/` with a flash.
@@ -433,7 +438,9 @@ ORDER BY matchedAt DESC;
 | `DATA_DIR` | `/data` (prod), `./data` (dev) | DB, sessions, uploads |
 | `APP_URL` | `https://dateabase.up.railway.app` | Links in emails |
 | `GMAIL_USER` | `dateabase.trinity@gmail.com` | Sender account |
-| `GMAIL_APP_PASSWORD` | 16-char app password | SMTP auth |
+| `GMAIL_CLIENT_ID` | from Google Cloud | Gmail API OAuth client |
+| `GMAIL_CLIENT_SECRET` | from Google Cloud | Gmail API OAuth client |
+| `GMAIL_REFRESH_TOKEN` | from OAuth Playground | Gmail API auth (`gmail.send` scope) |
 
 ### Local
 ```bash
@@ -454,7 +461,7 @@ npm test                    # 13 integration tests (in-memory DB)
 6. Point the campus QR codes at `APP_URL`.
 
 ### Gmail setup (one-time, done by the team)
-Create a dedicated Gmail account → turn on 2-Step Verification → create an App Password → put it in Railway as `GMAIL_APP_PASSWORD`.
+Create a dedicated Gmail account → Google Cloud project with the Gmail API enabled → publish the OAuth consent screen (In production) → Web OAuth client → refresh token from OAuth Playground with the `gmail.send` scope → set the four `GMAIL_*` variables in Railway. Step-by-step instructions are in the README.
 
 ## 12. Build Plan (24-hour target)
 Claude implements everything, in this order. Each step ends in a working, committed state.
@@ -471,7 +478,7 @@ Claude implements everything, in this order. Each step ends in a working, commit
 11. Tests, dev seed, styling pass on mobile.
 12. Railway deploy + volume + env + live smoke test.
 
-**Needs from the team:** the Gmail account + app password, and a Railway account connected to the GitHub repo.
+**Needs from the team:** the Gmail account + Gmail API OAuth credentials, and a Railway account connected to the GitHub repo.
 
 ## 13. Open Technical Questions
 - None currently.
@@ -485,6 +492,7 @@ Claude implements everything, in this order. Each step ends in a working, commit
 | 2026-12-04 | Railway + volume at `/data` | Durable SQLite + uploads |
 | 2026-12-04 | Sessions in a separate SQLite file | Survive restarts; keep the project DB clean |
 | 2026-12-04 | Nodemailer + Gmail app password; fire-and-forget after commit | Free; email failures don't break actions |
+| 2026-12-06 | Switched from Gmail SMTP to the Gmail API over HTTPS (OAuth refresh token) | Railway blocks outbound SMTP on non-Pro plans (`Connection timeout` in prod); keeps the same Gmail sender with no new vendor or packages |
 | 2026-12-04 | `Major`/`UserMajor`/`UserInterest` tables | Normalization; multi-values |
 | 2026-12-04 | Partial unique index for one pending date per direction | Enforced by the DB, not just the app |
 | 2026-12-04 | Soft states only (`isActive`, `archivedAt`, `cancelled`); no hard deletes | Keep all data in the DB |
