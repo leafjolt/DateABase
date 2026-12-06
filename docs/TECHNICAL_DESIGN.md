@@ -213,6 +213,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_date_pending
   ON "Date"(submitter_id, recipient_id) WHERE response = 'not responded';
 ```
 
+**Added 2026-12-06** (see `schema.sql` for the full definitions):
+- `User.emailVerifiedAt` (NULL until verified) and `User.passwordChangedAt` (sessions that logged in earlier are signed out).
+- `EmailToken(id, user_id, purpose 'verify'|'reset', tokenHash UNIQUE, expiresAt, usedAt, createdAt)`.
+- **Migrations:** `schema.sql` only creates missing tables, so `db/index.js` `migrate()` runs on every start and adds missing `User` columns with `ALTER TABLE`. When it adds `emailVerifiedAt`, it sets it to `createdAt` for every existing user (grandfathered as verified).
+
 ### 4.3 Relationships
 ```
 Major 1───* UserMajor *───1 User
@@ -261,6 +266,11 @@ All state-changing routes are `POST` and require a CSRF token. Every `POST` ends
 | GET/POST | `/signup` | logged out | Create account |
 | GET/POST | `/login` | logged out | Log in (+ reactivate) |
 | POST | `/logout` | login | Destroy session |
+| GET | `/verify` | login (unverified) | "Check your email" page |
+| POST | `/verify/resend` | login (unverified) | Send a new verification link |
+| GET | `/verify/:token` | any | Verify email |
+| GET/POST | `/forgot` | any | Request a password reset link |
+| GET/POST | `/reset/:token` | any | Set a new password |
 | GET | `/privacy` | any | Privacy Policy (`routes/pages.js`, `views/privacy.ejs`; contact address from `CONTACT_EMAIL`, falling back to `GMAIL_USER`) |
 | GET | `/users/:id` | login | View profile (visibility rules) |
 | GET | `/profile/edit` | login | Edit profile + questions |
@@ -291,12 +301,24 @@ All state-changing routes are `POST` and require a CSRF token. Every `POST` ends
 ## 6. Authentication & Sessions (F1)
 - **Session store:** `better-sqlite3-session-store` writing to `${DATA_DIR}/sessions.db` (a separate file keeps the project DB clean for grading), with expired-session cleanup every 15 minutes.
 - **Cookie:** `httpOnly`, `sameSite: 'lax'`, `secure` in production, `maxAge` 14 days. `app.set('trust proxy', 1)` because Railway terminates TLS.
-- **Session data:** `{ userId, csrfToken, flash }` only.
-- **`loadUser` middleware:** on each request, if `userId` is in the session, load the user. If the user is missing or inactive, destroy the session. Sets `res.locals.me` and the pending-count badge.
-- **Signup:** validate → `bcrypt.hash(pw, 12)` → `INSERT INTO User` → `req.session.regenerate()` → set `userId` → redirect `/profile/edit`. A UNIQUE violation on email shows the "already exists" message.
+- **Session data:** `{ userId, authAt, csrfToken, flash }` only. `authAt` is when the session logged in.
+- **`loadUser` middleware:** on each request, if `userId` is in the session, load the user. If the user is missing or inactive, or `User.passwordChangedAt` is later than the session's `authAt` (or the session has no `authAt`), regenerate the session (signed out). Sets `res.locals.me` and the pending-count badge.
+- **`requireVerifiedEmail` middleware** (right after `loadUser`): a logged-in user with `emailVerifiedAt IS NULL` is redirected to `/verify` from every path except `/verify*`, `/logout`, `/privacy`, `/forgot`, `/reset/*`. The nav shows only *Log out* for them.
+- **Signup:** validate → if the email has a *verified* user, show "already exists" → `bcrypt.hash(pw, 12)` → `INSERT INTO User`, or, if the email has an *unverified* user, `users.reclaimUnverified` (overwrite name and hash, set `passwordChangedAt`, which signs out the old sessions) → issue a `verify` token and email it → log in → redirect `/verify`.
+- **Email tokens** (`services/tokens.js`, table `EmailToken`):
+  - Token = 32 random bytes, base64url, sent only in the email link. The DB stores its SHA-256 hash.
+  - `issue()` marks earlier unused tokens of the same purpose as used. `find()` only returns unused, unexpired tokens. `consume()` atomically marks the token used (and any other unused tokens for that user and purpose); a second use fails.
+  - TTL: `verify` 24 h, `reset` 1 h.
+  - Resend and forgot are limited to one email per user per purpose per minute, plus an IP limit (see Rate limit).
+- **Verify:** `GET /verify/:token` → consume → `emailVerifiedAt = COALESCE(emailVerifiedAt, now)`. If the clicker is logged in as that user → `/profile/edit`, else → `/login`. Bad or expired link → 400 page with a link to `/verify`.
+- **Forgot / reset:**
+  - `POST /forgot` always renders the same "if there's an account…" message.
+  - `GET /reset/:token` only renders the form, so link scanners in email clients can't use the token up.
+  - `POST /reset/:token` validates the password → hash → re-checks and consumes the token → `users.setPassword` (sets hash, `passwordChangedAt`, and `emailVerifiedAt` if null) → regenerate the session → `/login`.
+  - Deactivated accounts can reset (`mailer` `force` option); logging in afterwards reactivates as usual.
 - **Login:** look up by email (case-insensitive) → `bcrypt.compare`. If the user is inactive: `UPDATE User SET isActive=1, deactivatedAt=NULL` and flash "Welcome back". Then regenerate the session.
 - **Logout:** `req.session.destroy()`, clear the cookie, redirect `/`.
-- **Rate limit:** `express-rate-limit` on `POST /login` and `POST /signup`: 10 requests per 15 minutes per IP.
+- **Rate limit:** `express-rate-limit` per IP. `POST /login`, `POST /signup`, `POST /reset/:token`: 10 per 15 minutes. `POST /forgot`, `POST /verify/resend`: 5 per 15 minutes.
 
 ## 7. Feature Implementation
 
@@ -411,7 +433,9 @@ ORDER BY matchedAt DESC;
 | XSS | EJS auto-escaping (`<%= %>`). `helmet` CSP: `default-src 'self'`, plus the Pico CDN for styles. |
 | CSRF | Per-session random token in a hidden `_csrf` field, checked on every POST (constant-time compare). `sameSite=lax` cookie as a second layer. |
 | Session fixation | `req.session.regenerate()` on login and signup. |
-| Brute-force login | Rate limit on `/login` and `/signup`; bcrypt cost 12. |
+| Brute-force login | Rate limit on `/login`, `/signup`, `/reset`; bcrypt cost 12. |
+| Registering with someone else's email | Email verification before any feature works; unverified accounts can be reclaimed by the inbox owner; reset tokens are hashed, single-use, 1 h. |
+| Account enumeration via reset | `/forgot` gives the same response either way (signup still reveals verified emails, accepted). |
 | IDOR | Every query that reads or changes another row is scoped by `:me` (owner, submitter, or recipient) in SQL. |
 | Malicious uploads | MIME + extension + magic-byte checks, random filenames, regex-checked serving path, login required. |
 | Scraping student photos | Login required for profiles and uploads; `robots.txt` disallow; `noindex`. |
@@ -503,3 +527,5 @@ Claude implements everything, in this order. Each step ends in a working, commit
 | 2026-12-04 | Pinned `better-sqlite3` to v12 | v13.2 native binary crashes on this machine's Node 22.13 |
 | 2026-12-04 | Session store injected into `createApp` | Testability; library timer bug |
 | 2026-12-06 | `/privacy` page served by `routes/pages.js`; `CONTACT_EMAIL` config | Public policy with a configurable contact address for deletion requests |
+| 2026-12-06 | Email verification + password reset with hashed single-use tokens in `EmailToken`; `migrate()` for column additions | Close the impersonation gap; reuse the Gmail sender; schema.sql can't alter existing tables |
+| 2026-12-06 | Sign out sessions with `passwordChangedAt` vs. session `authAt` | Session stores can't be searched by user; this works with any store |

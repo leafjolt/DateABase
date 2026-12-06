@@ -1,5 +1,6 @@
 <article class="narrow">
   <h2><%= title %></h2>
   <p><%= message %></p>
+  <% if (typeof link !== 'undefined' && link) { %><a href="<%= link.href %>" role="button"><%= link.text %></a> <% } %>
   <a href="/" role="button" class="secondary">Go home</a>
 </article>

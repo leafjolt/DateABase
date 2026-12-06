@@ -29,7 +29,21 @@ function csrfFrom(html) {
 }
 
 /** A logged-in agent with helpers. */
-async function signup(app, handle, { complete = false, isPublic = false } = {}) {
+/**
+ * Wait for the latest captured email of `template` to `to`, and return the
+ * token from its link (/verify/<token> or /reset/<token>).
+ */
+async function mailToken(app, to, template) {
+  const { outbox } = app.locals.mailer;
+  for (let i = 0; i < 200; i++) {
+    const mail = outbox.filter((m) => m.to === to && m.template === template).at(-1);
+    if (mail) return /\/(?:verify|reset)\/([\w-]+)/.exec(mail.html)[1];
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  throw new Error(`no ${template} email to ${to}`);
+}
+
+async function signup(app, handle, { complete = false, isPublic = false, verify = true } = {}) {
   const agent = request.agent(app);
   let page = await agent.get('/signup');
   const res = await agent.post('/signup').type('form').send({
@@ -37,7 +51,8 @@ async function signup(app, handle, { complete = false, isPublic = false } = {}) 
     lastName: 'Test', password: 'password123', confirm: 'password123',
   });
   if (res.status !== 302) throw new Error(`signup failed: ${res.status} ${res.text.slice(0, 500)}`);
-  page = await agent.get('/profile/edit');
+  if (verify) await agent.get(`/verify/${await mailToken(app, `${handle}@trinity.edu`, 'verifyEmail')}`);
+  page = await agent.get(verify ? '/profile/edit' : '/verify');
   agent.csrf = csrfFrom(page.text);
   agent.post2 = (url, body = {}) => agent.post(url).type('form').send({ _csrf: agent.csrf, ...body });
   if (complete) {
@@ -52,4 +67,4 @@ function userId(db, handle) {
   return db.prepare('SELECT id FROM User WHERE email = ?').get(`${handle}@trinity.edu`).id;
 }
 
-module.exports = { setup, signup, csrfFrom, userId, PNG, request };
+module.exports = { setup, signup, mailToken, csrfFrom, userId, PNG, request };

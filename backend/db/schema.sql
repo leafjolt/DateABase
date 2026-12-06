@@ -19,7 +19,10 @@ CREATE TABLE IF NOT EXISTS User (
   isActive      INTEGER NOT NULL DEFAULT 1 CHECK (isActive IN (0,1)),
   deactivatedAt TEXT,
   createdAt     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-  updatedAt     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+  updatedAt     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  -- Added 2026-12-06; db/index.js migrate() adds these to older databases.
+  emailVerifiedAt   TEXT,  -- NULL until the user clicks the emailed link
+  passwordChangedAt TEXT   -- sessions that logged in before this are signed out
 );
 
 CREATE TABLE IF NOT EXISTS UserMajor (
@@ -77,6 +80,20 @@ CREATE TABLE IF NOT EXISTS "Date" (
   CHECK (submitter_id <> recipient_id)
 );
 
+-- One-time links for email verification and password reset. Only a SHA-256
+-- hash of the token is stored. usedAt is set when the link is used or when a
+-- newer link of the same purpose replaces it.
+CREATE TABLE IF NOT EXISTS EmailToken (
+  id         INTEGER PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES User(id),
+  purpose    TEXT NOT NULL CHECK (purpose IN ('verify','reset')),
+  tokenHash  TEXT NOT NULL UNIQUE,
+  expiresAt  TEXT NOT NULL,
+  usedAt     TEXT,
+  createdAt  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_emailtoken_user ON EmailToken(user_id, purpose, usedAt);
 CREATE INDEX IF NOT EXISTS idx_user_browse     ON User(isActive, isPublic, updatedAt DESC);
 CREATE INDEX IF NOT EXISTS idx_usermajor_major ON UserMajor(major_id);
 CREATE INDEX IF NOT EXISTS idx_question_user   ON Question(user_id, archivedAt, position);

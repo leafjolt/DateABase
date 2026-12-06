@@ -160,5 +160,6 @@ Gmail allows about 500 emails per day, which is plenty for this project.
 | `[mail] failed: Gmail token refresh failed (400): invalid_grant` | The refresh token expired or was revoked. Usually the consent screen is still in **Testing**: publish it, then redo step 6 of [Gmail setup](#gmail-setup). |
 | `[mail] failed: Gmail send failed (403)` | The Gmail API isn't enabled in the project, or the token lacks the `gmail.send` scope. Redo steps 2 and 6. |
 | `[mail] failed: Connection timeout` | Old SMTP build. Deploy the current code, which uses HTTPS. |
-| "Too many attempts" on login or signup | Rate limit: 10 tries per 15 minutes per IP. Wait or restart the server locally. |
+| "Too many attempts" on login or signup | Rate limit: 10 tries per 15 minutes per IP (5 for "forgot password" and "send a new link"). Wait or restart the server locally. |
+| Verification or reset email never arrives locally | Without Gmail configured, the email (with its link) is printed in the server console as `[mail:dev]`. The link uses `APP_URL`, so set it to your local address. |
 | Data disappeared after a Railway deploy | The volume isn't mounted at `/data`, or `DATA_DIR` isn't `/data`. |

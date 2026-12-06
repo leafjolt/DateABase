@@ -108,7 +108,14 @@ Current Trinity University students, reaching the site mostly from phones via ca
   - Name fields: 1–50 characters each.
   - Login failure shows one generic message ("Email or password is incorrect").
   - Sessions last 14 days. Logout ends the session.
-- **Edge cases:** Signing up with an existing email shows "An account with this email already exists." Logging in to a deactivated account reactivates it (see F10).
+- **Email verification (added 2026-12-06):**
+  - After signup, we email a one-time link that's valid for 24 hours. Until it's clicked, the user can log in but only sees a "Check your email" page (with a resend button, limited to one email a minute). Browse, profile, and everything else redirect there.
+  - Signing up with an email that has an *unverified* account takes that account over (new name and password, old link and sessions stop working). Whoever controls the inbox ends up owning the account, so nobody can squat on another student's address.
+  - Accounts created before verification existed were marked verified by the migration.
+- **Password reset (added 2026-12-06):**
+  - "Forgot your password?" on the login page → enter email → we email a one-time link valid for 1 hour. The page says the same thing whether or not the account exists.
+  - The link opens a form for a new password. Saving it signs out every existing session and also verifies the email, since it proves inbox ownership. This also lets the real owner of an address take back an account someone else registered.
+- **Edge cases:** Signing up with an email that has a verified account shows "An account with this email already exists" with a pointer to password reset. Logging in to a deactivated account reactivates it (see F10).
 - **Acceptance:** A Trinity email can register and log in; any other domain is rejected with a clear error.
 
 ### F2. Profile
@@ -241,7 +248,7 @@ Sent from the project's Gmail account. Every email includes a link back to the r
 - Passwords are hashed with bcrypt.
 - A public **Privacy Policy** at `/privacy` (`views/privacy.ejs`) covers what's collected, who sees what, emails, the one cookie, service providers (Railway, Gmail, jsDelivr), deactivation, and deletion on request through `CONTACT_EMAIL`. **Keep it in sync** when data collection, visibility, or providers change, and bump the effective date in `routes/pages.js`.
 - Deletion on request is a manual job for the team: remove or anonymize the user's row and profile data. The app itself still only deactivates.
-- Known v1 risk: without email verification, someone could register using another student's address. This was accepted to meet the 24-hour deadline.
+- Email ownership is verified before an account can do anything (F1). The earlier v1 risk, registering with another student's address, is closed: the inbox owner can always take the account over through signup or password reset.
 
 ## 10. Open Questions
 - None currently.
@@ -272,7 +279,9 @@ Sent from the project's Gmail account. Every email includes a link back to the r
 | 2026-12-04 | Profiles only visible to logged-in users | Keep student photos off the open web |
 | 2026-12-04 | Majors from a fixed Trinity list, up to 2 | Clean filtering; normalization |
 | 2026-12-04 | Must have a complete profile to apply | Recipients always see a real profile |
-| 2026-12-04 | No password reset in v1 | Scope |
+| 2026-12-04 | No password reset in v1 | Scope (superseded 2026-12-06) |
 | 2026-12-04 | Date request = time + info (no separate location) | Keep proposal schema |
 | 2026-12-04 | Application/date responses are final; no withdrawing applications | Simplicity |
 | 2026-12-06 | Add a public Privacy Policy; offer manual deletion on request | Students should know who sees their data; deactivation alone never removes it |
+| 2026-12-06 | Require email verification; add password reset | Gmail sending works now; stops students registering with someone else's address |
+| 2026-12-06 | Unverified accounts can be taken over by a new signup with the same email | Owner of the inbox wins; no waiting period or manual cleanup |
